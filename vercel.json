@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/ahmedabad-cakes.html",
+      "destination": "/cake-shop-ahmedabad.html",
+      "permanent": true
+    }
+  ]
+}
