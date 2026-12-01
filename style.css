@@ -32,3 +32,8 @@
 .review-submit{width:100%;padding:12px}
 .review-submit:disabled{opacity:.65;cursor:wait}
 @media(max-width:700px){.review-carousel{grid-template-columns:32px minmax(0,1fr) 32px;gap:9px}.review-carousel-arrow{width:32px;height:32px;font-size:22px}.review-slide{min-height:190px;padding:24px 18px}.review-form{padding:24px 20px}}
+
+.hero-visual{max-width:440px}
+.hero-img{width:min(100%,315px);height:560px;object-fit:cover;border-radius:48% 48% 4px 4px;margin-left:auto;transform:translateX(18px)}
+@media(max-width:900px){.hero-img{width:min(100%,293px);height:520px}}
+@media(max-width:700px){.hero-img{width:min(100%,265px);height:470px;margin:0 auto;transform:none}}
