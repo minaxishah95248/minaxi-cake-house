@@ -38,3 +38,4 @@
 .hero-img{width:min(100%,340px);height:602px;object-fit:cover;border-radius:48% 48% 4px 4px;margin-left:0;transform:translateX(18px)}
 @media(max-width:900px){.hero-img{width:min(100%,300px);height:532px}}
 @media(max-width:700px){.hero-visual{justify-self:center}.hero-img{width:min(100%,265px);height:470px;margin:0 auto;transform:none}}
+@media(min-width:1500px){.hero-visual{margin-left:-70px}}
