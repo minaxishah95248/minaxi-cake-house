@@ -16,6 +16,9 @@ const SITE_FOUNDERS = "Krrish & Sujal";
 
 const SITE_ORDER_NOTICE = "Please Order One Day Before";
 
+const REVIEWS_SUPABASE_URL = "";
+const REVIEWS_SUPABASE_ANON_KEY = "";
+
 
 /* ========================================
    GLOBAL BRAND STYLING
@@ -465,3 +468,221 @@ filterButtons.forEach(button => {
   });
 
 });
+
+
+/* ========================================
+   HOMEPAGE CUSTOMER REVIEWS
+======================================== */
+
+const reviewSection = document.getElementById("customer-reviews");
+
+if (reviewSection) {
+  const reviewSlides = reviewSection.querySelector(".review-slides");
+  const reviewDots = reviewSection.querySelector(".review-dots");
+  const previousReviewButton = reviewSection.querySelector("[data-review-prev]");
+  const nextReviewButton = reviewSection.querySelector("[data-review-next]");
+  const reviewForm = reviewSection.querySelector(".review-form");
+  const reviewFeedback = reviewSection.querySelector(".review-feedback");
+  const reviewStarButtons = Array.from(reviewSection.querySelectorAll(".review-star"));
+  let customerReviews = [];
+  let currentReviewIndex = 0;
+  let selectedReviewRating = 0;
+
+  function getReviewsEndpoint() {
+    if (!REVIEWS_SUPABASE_URL || !REVIEWS_SUPABASE_ANON_KEY) {
+      return null;
+    }
+
+    return `${REVIEWS_SUPABASE_URL.replace(/\/$/, "")}/rest/v1/customer_reviews`;
+  }
+
+  function formatReviewDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? ""
+      : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  }
+
+  function renderReviewSlider() {
+    reviewSlides.replaceChildren();
+    reviewDots.replaceChildren();
+
+    if (!customerReviews.length) {
+      const emptyState = document.createElement("p");
+      emptyState.className = "review-empty";
+      emptyState.textContent = "No reviews yet. Be the first to share yours!";
+      reviewSlides.append(emptyState);
+      previousReviewButton.hidden = true;
+      nextReviewButton.hidden = true;
+      return;
+    }
+
+    const review = customerReviews[currentReviewIndex];
+    const slide = document.createElement("article");
+    slide.className = "review-slide";
+
+    const stars = document.createElement("div");
+    stars.className = "review-card-stars";
+    stars.setAttribute("aria-label", `${review.rating} out of 5 stars`);
+    stars.textContent = `${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}`;
+
+    const text = document.createElement("p");
+    text.className = "review-slide-text";
+    text.textContent = review.review;
+
+    const byline = document.createElement("div");
+    byline.className = "review-byline";
+
+    const name = document.createElement("strong");
+    name.textContent = review.name || "Customer";
+    byline.append(name);
+
+    const date = formatReviewDate(review.created_at);
+    if (date) {
+      const dateElement = document.createElement("span");
+      dateElement.textContent = date;
+      byline.append(dateElement);
+    }
+
+    slide.append(stars, text, byline);
+    reviewSlides.append(slide);
+
+    previousReviewButton.hidden = customerReviews.length < 2;
+    nextReviewButton.hidden = customerReviews.length < 2;
+
+    customerReviews.forEach((item, index) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "review-dot";
+      dot.setAttribute("aria-label", `Show review ${index + 1}`);
+      dot.setAttribute("aria-pressed", (index === currentReviewIndex).toString());
+      dot.addEventListener("click", () => {
+        currentReviewIndex = index;
+        renderReviewSlider();
+      });
+      reviewDots.append(dot);
+    });
+  }
+
+  async function loadCustomerReviews() {
+    const endpoint = getReviewsEndpoint();
+    if (!endpoint) {
+      renderReviewSlider();
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${endpoint}?select=name,rating,review,created_at&approved=eq.true&order=created_at.desc&limit=20`,
+        {
+          headers: {
+            apikey: REVIEWS_SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${REVIEWS_SUPABASE_ANON_KEY}`
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Could not load reviews (${response.status}).`);
+      }
+
+      customerReviews = await response.json();
+      currentReviewIndex = 0;
+      renderReviewSlider();
+    } catch (error) {
+      reviewFeedback.textContent = error.message || "Unable to load reviews. Please try again later.";
+      reviewFeedback.classList.add("review-error");
+    }
+  }
+
+  function moveReview(direction) {
+    currentReviewIndex =
+      (currentReviewIndex + direction + customerReviews.length) % customerReviews.length;
+    renderReviewSlider();
+  }
+
+  previousReviewButton.addEventListener("click", () => moveReview(-1));
+  nextReviewButton.addEventListener("click", () => moveReview(1));
+
+  reviewStarButtons.forEach(button => {
+    button.addEventListener("click", () => {
+      selectedReviewRating = Number(button.dataset.rating);
+
+      reviewStarButtons.forEach(star => {
+        const starRating = Number(star.dataset.rating);
+        star.classList.toggle("selected", starRating <= selectedReviewRating);
+        star.setAttribute("aria-pressed", (starRating === selectedReviewRating).toString());
+      });
+    });
+  });
+
+  reviewForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    reviewFeedback.textContent = "";
+    reviewFeedback.classList.remove("review-error");
+
+    if (!reviewForm.reportValidity()) return;
+
+    if (!selectedReviewRating) {
+      reviewFeedback.textContent = "Please choose a star rating.";
+      reviewFeedback.classList.add("review-error");
+      return;
+    }
+
+    const endpoint = getReviewsEndpoint();
+    if (!endpoint) {
+      reviewFeedback.textContent = "Review submission is unavailable right now.";
+      reviewFeedback.classList.add("review-error");
+      return;
+    }
+
+    const submitButton = reviewForm.querySelector(".review-submit");
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting…";
+
+    const newReview = {
+      name: reviewForm.elements.name.value.trim() || null,
+      rating: selectedReviewRating,
+      review: reviewForm.elements.review.value.trim(),
+      approved: true
+    };
+
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          apikey: REVIEWS_SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${REVIEWS_SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify(newReview)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Could not submit review (${response.status}).`);
+      }
+
+      newReview.created_at = new Date().toISOString();
+      customerReviews.unshift(newReview);
+      currentReviewIndex = 0;
+      renderReviewSlider();
+      reviewForm.reset();
+      selectedReviewRating = 0;
+      reviewStarButtons.forEach(star => {
+        star.classList.remove("selected");
+        star.setAttribute("aria-pressed", "false");
+      });
+      reviewFeedback.textContent = "Thank you! Your review is now on the website.";
+    } catch (error) {
+      reviewFeedback.textContent = error.message || "Unable to submit your review. Please try again.";
+      reviewFeedback.classList.add("review-error");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "Submit review";
+    }
+  });
+
+  renderReviewSlider();
+  loadCustomerReviews();
+}
