@@ -16,8 +16,8 @@ const SITE_FOUNDERS = "Krrish & Sujal";
 
 const SITE_ORDER_NOTICE = "Please Order One Day Before";
 
-const REVIEWS_SUPABASE_URL = "";
-const REVIEWS_SUPABASE_ANON_KEY = "";
+const REVIEWS_SUPABASE_URL = "https://esekftumalxuivblsnpw.supabase.co";
+const REVIEWS_SUPABASE_ANON_KEY = "sb_publishable_5f7tWCoVAccKTtUvizxn5g_lJH7Of9L";
 
 
 /* ========================================
@@ -493,7 +493,21 @@ if (reviewSection) {
       return null;
     }
 
-    return `${REVIEWS_SUPABASE_URL.replace(/\/$/, "")}/rest/v1/customer_reviews`;
+    const projectUrl = REVIEWS_SUPABASE_URL
+      .replace(/\/+$/, "")
+      .replace(/\/rest\/v1$/, "");
+
+    return `${projectUrl}/rest/v1/customer_reviews`;
+  }
+
+  function getReviewsRequestHeaders() {
+    const headers = { apikey: REVIEWS_SUPABASE_ANON_KEY };
+
+    if (REVIEWS_SUPABASE_ANON_KEY.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${REVIEWS_SUPABASE_ANON_KEY}`;
+    }
+
+    return headers;
   }
 
   function formatReviewDate(value) {
@@ -575,10 +589,7 @@ if (reviewSection) {
       const response = await fetch(
         `${endpoint}?select=name,rating,review,created_at&approved=eq.true&order=created_at.desc&limit=20`,
         {
-          headers: {
-            apikey: REVIEWS_SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${REVIEWS_SUPABASE_ANON_KEY}`
-          }
+          headers: getReviewsRequestHeaders()
         }
       );
 
@@ -651,8 +662,7 @@ if (reviewSection) {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: REVIEWS_SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${REVIEWS_SUPABASE_ANON_KEY}`,
+          ...getReviewsRequestHeaders(),
           "Content-Type": "application/json",
           Prefer: "return=minimal"
         },
