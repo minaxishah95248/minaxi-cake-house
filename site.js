@@ -220,6 +220,10 @@ if (footer) {
           <div class="footer-links">
             <a href="about.html">Our story</a>
             <a href="cakes.html">Our cakes</a>
+            <a href="birthday-cake-ahmedabad.html">Birthday cakes</a>
+            <a href="photo-cake-ahmedabad.html">Photo cakes</a>
+            <a href="eggless-cake-shop-ahmedabad.html">Eggless cakes</a>
+            <a href="fresh-cake-shop-ahmedabad.html">Fresh cakes</a>
             <a href="gallery.html">Cake gallery</a>
             <a href="blog.html">Blog</a>
             <a href="faq.html">FAQs</a>
